@@ -135,15 +135,20 @@ jobs:
           asset_paths=()
           expected_assets=()
 
+          echo "Downloaded release artifacts:"
+          find release-assets -maxdepth 4 -type f -print | sort
+
           for artifact in "${artifacts[@]}"; do
             archive="${artifact}.tar.gz"
             checksum="${artifact}.sha256"
             for asset in "${archive}" "${checksum}"; do
-              path="release-assets/${artifact}/${asset}"
-              if [[ ! -f "${path}" ]]; then
-                echo "Missing required release asset: ${path}" >&2
+              mapfile -t matches < <(find release-assets -type f -name "${asset}" -print | sort)
+              if [[ "${#matches[@]}" -ne 1 ]]; then
+                echo "Expected exactly one release asset named ${asset}; found ${#matches[@]}" >&2
+                printf '%s\n' "${matches[@]}" >&2
                 exit 1
               fi
+              path="${matches[0]}"
               asset_paths+=("${path}")
               expected_assets+=("${asset}")
             done
